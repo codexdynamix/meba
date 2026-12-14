@@ -208,6 +208,9 @@ let patientFilter = 'All patients';
 let activePatientId = '';
 let patientChartTab = 'summary';
 let appointmentView = 'list';
+let dayProvider = '';
+let filtersOpen = false;
+let renderedPage = '';
 let calendarDate = dateKey(today);
 let billingView = 'accounts';
 let billingSearch = '';
@@ -388,7 +391,10 @@ function pageHeading(eyebrow, title, subtitle, actions = '') {
 }
 
 function appointmentCalendar(appointments) {
-  const providers = [PRIMARY_PROVIDER, 'Dr. Marcus Reed', 'Jamie Park, RDH'];
+  const allProviders = [PRIMARY_PROVIDER, 'Dr. Marcus Reed', 'Jamie Park, RDH'];
+  const phone = window.matchMedia('(max-width: 760px)').matches;
+  const selected = allProviders.includes(dayProvider) ? dayProvider : allProviders[0];
+  const providers = phone ? [selected] : allProviders;
   const openingMinutes = 8 * 60;
   const slotCount = 20;
   const timeSlots = Array.from({ length: slotCount }, (_, index) => {
@@ -413,7 +419,8 @@ function appointmentCalendar(appointments) {
     }).join('');
     return `<div class="calendar-provider-column">${cards}</div>`;
   }).join('');
-  return `<div class="schedule-calendar">
+  const switcher = phone ? `<div class="provider-switch" role="tablist" aria-label="Provider">${allProviders.map((provider) => `<button type="button" role="tab" class="${provider === selected ? 'active' : ''}" data-day-provider="${safe(provider)}" aria-selected="${provider === selected}">${safe(provider.split(',')[0])}</button>`).join('')}</div>${appointments.some((item) => item.provider === selected) ? '' : '<p class="provider-empty">No visits for this provider on this day.</p>'}` : '';
+  return `${switcher}<div class="schedule-calendar${phone ? ' single-provider' : ''}">
     <div class="calendar-head"><div class="calendar-head-time">TIME</div>${providers.map((provider) => `<div class="calendar-provider-head">${safe(provider)}</div>`).join('')}</div>
     <div class="calendar-body"><div class="calendar-time-column">${timeSlots}</div>${columns}</div>
   </div>`;
@@ -448,9 +455,11 @@ function monthCalendar(matches) {
   first.setDate(1 - first.getDay());
   const days = Array.from({ length: 42 }, (_, index) => addDays(dateKey(first), index));
   const month = calendarDate.slice(0, 7);
-  return `<div class="month-calendar">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => `<div class="month-weekday">${day}</div>`).join('')}${days.map((day) => {
+  const phone = window.matchMedia('(max-width: 760px)').matches;
+  return `<div class="month-calendar${phone ? ' agenda' : ''}">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((day) => `<div class="month-weekday">${day}</div>`).join('')}${days.map((day) => {
     const items = matches.filter((appointment) => appointment.date === day).sort((a, b) => a.time.localeCompare(b.time));
-    return `<button class="month-day ${day.slice(0, 7) === month ? '' : 'outside-month'} ${day === dateKey(today) ? 'is-today' : ''}" data-calendar-open-day="${day}"><span class="month-day-number">${Number(day.slice(-2))}</span>${items.slice(0, 3).map((item) => `<span class="month-appointment ${statusClass(item.status)} ${item.visitType === 'Home visit' ? 'home-visit' : ''}">${safe(item.time)} ${item.visitType === 'Home visit' ? '⌂ ' : ''}${item.status === 'Postponed' ? 'Postponed · ' : item.history?.[0]?.type === 'Rescheduled' ? '↻ ' : ''}${safe(patientById(item.patientId)?.name || '')}</span>`).join('')}${items.length > 3 ? `<span class="month-more">+${items.length - 3} more</span>` : ''}</button>`;
+    const visible = phone ? items : items.slice(0, 3);
+    return `<button class="month-day ${day.slice(0, 7) === month ? '' : 'outside-month'} ${day === dateKey(today) ? 'is-today' : ''}" data-calendar-open-day="${day}"><span class="month-day-number">${Number(day.slice(-2))}</span><span class="month-day-name">${safe(formatDate(day, { weekday: 'short', month: 'short', day: 'numeric' }))}</span>${visible.map((item) => `<span class="month-appointment ${statusClass(item.status)} ${item.visitType === 'Home visit' ? 'home-visit' : ''}">${safe(item.time)} ${item.visitType === 'Home visit' ? '⌂ ' : ''}${item.status === 'Postponed' ? 'Postponed · ' : item.history?.[0]?.type === 'Rescheduled' ? '↻ ' : ''}${safe(patientById(item.patientId)?.name || '')}</span>`).join('')}${!phone && items.length > 3 ? `<span class="month-more">+${items.length - 3} more</span>` : ''}</button>`;
   }).join('')}</div>`;
 }
 
@@ -1307,6 +1316,11 @@ function render() {
     if (active) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
   });
+  if (renderedPage !== activePage) {
+    filtersOpen = false;
+    renderedPage = activePage;
+  }
+  polishResponsive();
 }
 
 function dueInvoices() {
@@ -1943,6 +1957,38 @@ function showToast(message) {
 }
 
 document.addEventListener('click', (event) => {
+  const moreToggle = event.target.closest('.more-toggle');
+  if (moreToggle) {
+    event.preventDefault();
+    const menu = moreToggle.parentElement.querySelector('.more-menu');
+    const willOpen = !menu.classList.contains('open');
+    document.querySelectorAll('.more-menu.open').forEach((item) => item.classList.remove('open'));
+    document.querySelectorAll('.more-toggle[aria-expanded="true"]').forEach((item) => item.setAttribute('aria-expanded', 'false'));
+    menu.classList.toggle('open', willOpen);
+    moreToggle.setAttribute('aria-expanded', String(willOpen));
+    return;
+  }
+  if (!event.target.closest('.more-menu')) {
+    document.querySelectorAll('.more-menu.open').forEach((item) => item.classList.remove('open'));
+    document.querySelectorAll('.more-toggle[aria-expanded="true"]').forEach((item) => item.setAttribute('aria-expanded', 'false'));
+  }
+  if (window.matchMedia('(max-width: 760px)').matches) {
+    const row = event.target.closest('.table-wrap tbody tr');
+    if (row && !event.target.closest('button, a, input, select, textarea')) {
+      const alreadyHandled = row.hasAttribute('data-invoice-row') || row.hasAttribute('data-inventory-index');
+      const opener = row.querySelector('[data-open-chart], [data-account-open], [data-open-invoice], .inventory-item-link');
+      if (!alreadyHandled && opener) {
+        opener.click();
+        return;
+      }
+    }
+  }
+  const dayProviderButton = event.target.closest('[data-day-provider]');
+  if (dayProviderButton) {
+    dayProvider = dayProviderButton.dataset.dayProvider;
+    render();
+    return;
+  }
   const addInvoiceLine = event.target.closest('[data-add-invoice-line]');
   if (addInvoiceLine && (modalMode === 'invoice' || modalMode === 'edit-invoice')) {
     const items = collectInvoiceLines();
@@ -2248,7 +2294,7 @@ document.addEventListener('click', (event) => {
     searchQuery = '';
     patientFilter = 'All patients';
     appointmentStatus = 'All statuses';
-    document.getElementById('sidebar').classList.remove('open');
+    setSidebarOpen(false);
     render();
     return;
   }
@@ -3120,7 +3166,145 @@ document.getElementById('entry-form').addEventListener('submit', async (event) =
     : 'Saved in this browser.');
 });
 
-document.getElementById('mobile-menu').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
+function setSidebarOpen(open) {
+  document.getElementById('sidebar').classList.toggle('open', open);
+  const backdrop = document.getElementById('sidebar-backdrop');
+  if (backdrop) backdrop.hidden = !open;
+  document.body.classList.toggle('nav-open', open);
+}
+
+document.getElementById('mobile-menu').addEventListener('click', () => {
+  setSidebarOpen(!document.getElementById('sidebar').classList.contains('open'));
+});
+document.getElementById('sidebar-backdrop').addEventListener('click', () => setSidebarOpen(false));
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && document.body.classList.contains('nav-open')) setSidebarOpen(false);
+});
+
+const OPTIONAL_HEADERS = new Set([
+  'CONTACT', 'PHONE', 'DATE OF BIRTH', 'LAST VISIT', 'PROVIDER', 'CATEGORY', 'PREFERRED SUPPLIER',
+  'LAST UNIT COST', 'TERMS', 'PRODUCTS', 'ISSUED', 'DUE DATE', 'CHARGED', 'PAID', 'TOTAL CHARGED',
+  'TOTAL PAID', 'NEXT DUE', 'BILL DATE', 'RECEIVED', 'BILL TOTAL', 'METHOD', 'METHOD / NOTE',
+  'REFERENCE', 'LOT / EXPIRY', 'NOTES', 'LOT', 'EXAMPLE ACCESS', 'SERVICE', 'NEXT VISIT',
+  'ESTIMATE', 'SUPPLIER', 'EVENT', 'RECORD'
+]);
+const KEEP_HEADER = /STATUS|STAGE|OWED|ON HAND|AMOUNT|ACTION|CHART|BALANCE/;
+const WRAP_HEADER = new Set(['NOTES', 'DETAILS', 'PROCEDURE', 'PATIENT & SERVICE', 'EXAMPLE ACCESS', 'METHOD / NOTE', 'RECORD', 'SERVICE']);
+
+function primaryAction(buttons) {
+  return buttons.find((button) => button.hasAttribute('data-appointment-status') || button.hasAttribute('data-plan-status') || button.hasAttribute('data-invoice') || button.hasAttribute('data-account-pay') || button.dataset.action === 'pay-purchase')
+    || buttons.find((button) => button.dataset.action === 'receive-purchase' || button.hasAttribute('data-open-chart') || button.hasAttribute('data-account-open') || button.hasAttribute('data-inventory-open-page') || button.hasAttribute('data-invoice-open-page'))
+    || buttons[0];
+}
+
+function compactActions(group, phone) {
+  const buttons = [...group.querySelectorAll(':scope > button')];
+  if (!buttons.length) return;
+  const primary = primaryAction(buttons);
+  primary.classList.add('action-primary');
+  if (!phone || buttons.length <= 2) return;
+  const menu = document.createElement('div');
+  menu.className = 'more-menu';
+  buttons.filter((button) => button !== primary).forEach((button) => menu.appendChild(button));
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'table-action more-toggle';
+  toggle.textContent = 'More';
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-haspopup', 'true');
+  group.append(toggle, menu);
+}
+
+function enhanceTable(table, phone) {
+  const heads = [...table.querySelectorAll('thead th')];
+  const labels = heads.map((th) => th.textContent.replace(/\s+/g, ' ').trim().toUpperCase());
+  const rows = [...table.querySelectorAll('tbody tr')];
+  labels.forEach((label, index) => {
+    const optional = label === 'OPEN' || (index > 0 && index < labels.length - 1 && !KEEP_HEADER.test(label) && OPTIONAL_HEADERS.has(label));
+    if (optional) heads[index].classList.add('col-optional');
+    if (WRAP_HEADER.has(label)) heads[index].classList.add('col-wrap');
+    rows.forEach((row) => {
+      const cell = row.children[index];
+      if (!cell || cell.tagName !== 'TD') return;
+      if (cell.hasAttribute('colspan') || cell.classList.contains('table-empty')) {
+        cell.classList.add('card-empty');
+        return;
+      }
+      cell.dataset.label = label.charAt(0) + label.slice(1).toLowerCase();
+      if (optional) cell.classList.add('col-optional');
+      if (WRAP_HEADER.has(label)) cell.classList.add('col-wrap');
+      if (index === 0) cell.classList.add('card-identity');
+      if (/STATUS|STAGE/.test(label)) cell.classList.add('card-status');
+      if (/ACTION|CHART|OPEN/.test(label)) cell.classList.add('card-actions');
+    });
+  });
+  rows.forEach((row) => {
+    row.querySelectorAll('td.card-actions').forEach((cell) => {
+      let group = cell.querySelector('.table-actions');
+      const loose = [...cell.children].filter((node) => node.tagName === 'BUTTON');
+      if (!group && loose.length) {
+        group = document.createElement('div');
+        group.className = 'table-actions';
+        loose.forEach((button) => group.appendChild(button));
+        cell.appendChild(group);
+      }
+      if (group) compactActions(group, phone);
+      else {
+        const button = cell.querySelector('button');
+        if (button) button.classList.add('action-primary');
+      }
+    });
+  });
+}
+
+function enhanceFilters(bar) {
+  if (bar.dataset.filtersReady === '1') return;
+  const search = bar.querySelector('.search-box');
+  const controls = [...bar.children].filter((el) => el !== search);
+  const hasField = controls.some((el) => el.matches('select, label, input') || el.querySelector('select, input'));
+  if (!hasField) return;
+  bar.dataset.filtersReady = '1';
+  const wrap = document.createElement('div');
+  wrap.className = `toolbar-filters${filtersOpen ? ' open' : ''}`;
+  controls.forEach((el) => wrap.appendChild(el));
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'button button-small filter-toggle';
+  toggle.setAttribute('aria-expanded', String(filtersOpen));
+  toggle.textContent = filtersOpen ? 'Hide filters' : 'Filters';
+  toggle.addEventListener('click', () => {
+    filtersOpen = wrap.classList.toggle('open');
+    toggle.setAttribute('aria-expanded', String(filtersOpen));
+    toggle.textContent = filtersOpen ? 'Hide filters' : 'Filters';
+  });
+  bar.append(toggle, wrap);
+}
+
+function polishResponsive() {
+  const phone = window.matchMedia('(max-width: 760px)').matches;
+  document.querySelectorAll('.table-wrap table').forEach((table) => enhanceTable(table, phone));
+  document.querySelectorAll('.toolbar').forEach(enhanceFilters);
+  document.querySelectorAll('.table-wrap').forEach((wrap) => {
+    wrap.classList.toggle('can-scroll', wrap.scrollWidth > wrap.clientWidth + 12);
+  });
+}
+
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(() => {
+    const phone = window.matchMedia('(max-width: 760px)').matches;
+    const wasPhone = document.body.dataset.phoneLayout === '1';
+    if (phone !== wasPhone) {
+      document.body.dataset.phoneLayout = phone ? '1' : '0';
+      render();
+    } else {
+      polishResponsive();
+    }
+  }, 150);
+});
+document.body.dataset.phoneLayout = window.matchMedia('(max-width: 760px)').matches ? '1' : '0';
+
 modal.addEventListener('click', (event) => {
   if (event.target === modal) modal.close();
 });

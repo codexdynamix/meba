@@ -630,3 +630,192 @@ button, select, input { touch-action: manipulation; }
 @media (max-width: 760px) {
   .heading-actions .button { flex: 1 1 100%; }
 }
+
+/* Small-screen layout: cards on phones, priority columns on tablets. */
+.month-day-name { display: none; }
+.table-actions { min-width: 0; }
+td.col-wrap, th.col-wrap { white-space: normal; max-width: 280px; }
+.sidebar-backdrop { display: none; position: fixed; inset: 0; z-index: 3; border: 0; padding: 0; background: rgba(30, 35, 63, .46); cursor: pointer; }
+.provider-switch { display: none; }
+.provider-empty { margin: 0; padding: 8px 16px 0; color: var(--muted); font-size: 12px; }
+.filter-toggle { display: none; }
+.toolbar-filters { display: contents; }
+.more-menu { display: contents; }
+.more-toggle { display: none; }
+
+@media (max-width: 1100px) {
+  .billing-notification-panel { right: 0; }
+  .table-wrap table,
+  .table-wrap .treatment-table,
+  .table-wrap .inventory-table,
+  .table-wrap .inventory-product-table,
+  .table-wrap .inventory-supplier-table,
+  .table-wrap .inventory-purchase-table,
+  .table-wrap .inventory-history-table,
+  .table-wrap .billing-invoice-table { min-width: 0; }
+  .page-content { overflow-x: clip; }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .table-wrap th.col-optional,
+  .table-wrap td.col-optional { display: none; }
+  .table-wrap th,
+  .table-wrap td { white-space: normal; }
+  .table-wrap th:first-child,
+  .table-wrap td:first-child { position: sticky; left: 0; background: #fff; }
+  .table-wrap th:first-child { top: 0; z-index: 3; background: #faf9fd; }
+  .table-wrap td:first-child { z-index: 1; box-shadow: 6px 0 8px -8px rgba(37, 48, 82, .45); }
+  .inventory-row:hover td:first-child,
+  .invoice-row:hover td:first-child { background: #f7f5fc; }
+  .invoice-row.selected td:first-child { background: #f0eef9; }
+  .table-wrap.can-scroll::before {
+    content: "Swipe sideways for more";
+    display: block;
+    position: sticky;
+    left: 0;
+    padding: 7px 12px;
+    background: #faf9fd;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 760px) {
+  .sidebar-backdrop:not([hidden]) { display: block; }
+  body.nav-open { overflow: hidden; }
+  .today-label { display: block; font-size: 11px; white-space: nowrap; }
+  .top-avatar { display: none; }
+  .topbar-actions { gap: 8px; }
+  .billing-notification-panel { right: 0; width: min(360px, calc(100vw - 16px)); }
+  .form-grid, .prescription-detail-grid, .inventory-detail-grid, .billing-summary-grid { grid-template-columns: 1fr; }
+  .field.full { grid-column: auto; }
+  dialog.modal {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+  .modal[open] { animation: none; }
+  .modal form { display: flex; flex-direction: column; height: 100%; max-height: 100dvh; padding: 16px 16px 0; }
+  .modal-heading { margin-bottom: 12px; }
+  .modal-close { width: 44px; height: 44px; flex: 0 0 44px; }
+  .form-grid { overflow: auto; flex: 1; align-content: start; padding-bottom: 8px; }
+  .modal-actions {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    gap: 8px;
+    margin: 0 -16px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: #fff;
+  }
+  .modal-actions .button { flex: 1; }
+  .invoice-line-row { grid-template-columns: 1fr; }
+  .invoice-line-row .invoice-line-remove { min-height: 44px; width: 100%; }
+  .filter-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .toolbar-filters { display: none; flex: 1 1 100%; flex-wrap: wrap; gap: 8px; }
+  .toolbar-filters.open { display: flex; }
+  .toolbar-filters .select-control,
+  .toolbar-filters select,
+  .toolbar-filters label,
+  .toolbar-filters input { flex: 1 1 100%; width: 100%; min-width: 0; }
+  .report-controls { display: grid; grid-template-columns: 1fr; }
+  .report-controls label,
+  .report-controls input,
+  .report-controls .select-control { width: 100%; min-width: 0; }
+  .chart-tabs { scroll-snap-type: x proximity; }
+  .chart-tab { scroll-snap-align: start; min-height: 44px; }
+  .view-switch { display: flex; width: 100%; }
+  .view-switch button { flex: 1; min-height: 44px; font-size: 13px; }
+  .date-arrow, .date-switch button { width: 44px; height: 44px; }
+  .calendar-date-controls { display: flex; align-items: center; gap: 8px; }
+  .recall-row { flex-wrap: wrap; align-items: flex-start; }
+  .recall-contact { min-height: 44px; margin-left: auto; }
+  .summary-strip { flex-wrap: wrap; row-gap: 6px; }
+  .filter-toggle { min-height: 44px; }
+  .table-wrap td { overflow-wrap: anywhere; }
+
+  .provider-switch { display: flex; gap: 8px; overflow-x: auto; padding: 12px 12px 4px; }
+  .provider-switch button { flex: 0 0 auto; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--navy); font-size: 13px; font-weight: 600; }
+  .provider-switch button.active { background: var(--lavender-pale); border-color: var(--lavender); }
+  .schedule-calendar { overflow: visible; }
+  .schedule-calendar.single-provider .calendar-head,
+  .schedule-calendar.single-provider .calendar-body { min-width: 0; grid-template-columns: 52px minmax(0, 1fr); }
+
+  .week-calendar { display: flex; flex-direction: column; overflow: visible; }
+  .week-day { min-height: 0; border-right: 0; border-bottom: 1px solid var(--line); }
+  .week-day-header { min-height: 44px; flex-direction: row; align-items: center; gap: 8px; }
+  .week-day-header span, .week-day-header strong, .week-day-header small { font-size: 13px; }
+  .week-appointment { min-height: 44px; padding: 10px 12px; }
+  .week-appointment strong, .week-appointment span, .week-appointment small { white-space: normal; font-size: 13px; }
+
+  .month-calendar { display: flex; flex-direction: column; overflow: visible; }
+  .month-weekday { display: none; }
+  .month-day { min-height: 0; width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px 14px; text-align: left; border-right: 0; }
+  .month-day:not(:has(.month-appointment)) { display: none; }
+  .month-day-number { display: none; }
+  .month-day-name { display: inline; flex: 1 1 100%; color: var(--navy); font-size: 13px; font-weight: 700; }
+  .month-appointment { white-space: normal; flex: 1 1 100%; padding: 8px 10px; font-size: 13px; }
+
+  .table-wrap { max-height: none; overflow: visible; border: 0; background: transparent; }
+  .table-wrap table { display: block; min-width: 0 !important; }
+  .table-wrap thead { display: none; }
+  .table-wrap tbody { display: grid; gap: 10px; }
+  .table-wrap tr { display: block; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 10px; }
+  .table-wrap td {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+    white-space: normal;
+    padding: 7px 0;
+    border: 0;
+    text-align: right;
+    font-size: 14px;
+  }
+  .table-wrap td::before {
+    content: attr(data-label);
+    flex: 0 0 42%;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    text-align: left;
+    padding-top: 3px;
+  }
+  .table-wrap td.card-identity { display: block; padding-bottom: 2px; text-align: left; }
+  .table-wrap td.card-identity::before { content: none; }
+  .table-wrap td.card-identity .table-primary { font-size: 16px; }
+  .table-wrap td.card-actions { display: block; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); text-align: left; }
+  .table-wrap td.card-actions::before { content: none; }
+  .table-wrap td.card-empty { display: block; text-align: center; }
+  .table-wrap td.card-empty::before { content: none; }
+  .table-wrap tr:has(td.card-empty) { background: transparent; border: 0; padding: 8px 0; }
+  .table-wrap td.card-actions .table-actions { min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  .table-wrap td.card-actions .table-action,
+  .table-wrap td.card-actions .button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 14px;
+  }
+  .table-wrap td.card-actions .action-primary { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .table-wrap td.card-actions .destructive-link { background: #fff; border-color: #e7c6c3; color: #a84740; }
+  .more-toggle { display: flex; }
+  .more-menu { display: none; flex-direction: column; gap: 8px; }
+  .more-menu.open { display: flex; }
+}
